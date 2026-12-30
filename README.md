@@ -6,7 +6,7 @@ Calls are simulated in text, which the assignment allows. All data is mock data.
 
 - Results for the 8 test cases: [with Gemini](results/test_cases_live.md) and [offline](results/test_cases_offline.md)
 - [Database queries with their output](results/database_queries.md)
-- [Demo video](docs/demo.mp4), 3 minutes with captions
+- [Demo video](docs/demo.mp4), 3 minutes with captions and voiceover
 - [Flow diagram](docs/flow_diagram.md)
 - [Integration design, one page](docs/integration_design.pdf)
 - [10 training samples](data/training_samples.jsonl)
