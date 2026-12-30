@@ -1,0 +1,21 @@
+// Render: dot -Tpng -Gdpi=150 docs/integration.dot -o docs/integration.png
+digraph integration {
+  graph [rankdir=LR, nodesep=0.35, ranksep=0.95, fontname="Arial"]
+  node  [shape=box, style="rounded,filled", fillcolor="#f3f4f6", color="#6b7280", fontname="Arial", fontsize=12]
+  edge  [fontname="Arial", fontsize=10, color="#4b5563"]
+  bp  [label="Booking platform\n(owns visits and slots)", fillcolor="#fef3c7", color="#b45309"]
+  tel [label="Phone provider\n(Twilio or Exotel)", fillcolor="#fef3c7", color="#b45309"]
+  ops [label="Team's queue screen", fillcolor="#fee2e2", color="#b91c1c"]
+  api [label="Voice agent API\nand webhooks", fillcolor="#dbeafe", color="#1d4ed8"]
+  q   [label="Queues\n(in and out)", fillcolor="#dbeafe", color="#1d4ed8"]
+  w   [label="Workers\n(LangGraph agents)", fillcolor="#dbeafe", color="#1d4ed8"]
+  pg  [label="PostgreSQL", shape=cylinder]
+  mg  [label="MongoDB", shape=cylinder]
+  bp  -> api [dir=both, label="1. POST /call-batches\l4. hold slot, update visit\l"]
+  tel -> api [dir=both, label="2. place the call\l3. key, speech, no answer\l"]
+  ops -> api [dir=both, label="5. visit.needs_human\l6. POST /cases/{id}/resolve\l"]
+  api -> q [dir=both]
+  q -> w [dir=both]
+  w -> pg [label="facts and call state"]
+  w -> mg [label="transcripts and logs"]
+}

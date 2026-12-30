@@ -1,0 +1,40 @@
+// Render: dot -Tpng -Gdpi=150 docs/flow_diagram.dot -o docs/flow_diagram.png
+digraph flow {
+  graph [rankdir=TB, nodesep=0.55, ranksep=0.6, fontname="Arial"]
+  node  [shape=box, style="rounded,filled", fillcolor="#f3f4f6", color="#6b7280", fontname="Arial", fontsize=12, margin="0.18,0.1"]
+  edge  [fontname="Arial", fontsize=10, color="#4b5563", fontcolor="#374151"]
+  start [label="Call starts", shape=oval, fillcolor=white]
+  done  [label="Call ends", shape=oval, fillcolor=white]
+  node [fillcolor="#dbeafe", color="#1d4ed8"]
+  calling_agent  [label=<<b>calling_agent</b> (agent 1)<br/>Press 1, 2 or 3. Handles wrong key,<br/>no answer, cancel and not home>]
+  detail_agent   [label=<<b>detail_agent</b> (agent 2)<br/>Problem, landmark and time.<br/>Asks only for what is missing>]
+  decision_agent [label=<<b>decision_agent</b> (agent 3)<br/>Books, moves or cancels, and<br/>saves a one-line reason>]
+  node [fillcolor="#f3f4f6", color="#6b7280"]
+  listen          [label=<<b>listen</b><br/>Pauses with interrupt() until<br/>the customer does something>]
+  understand      [label=<<b>understand</b><br/>Keys by table. Danger and opt-out by rule.<br/>Other words by the model, as JSON>]
+  answer_question [label=<<b>answer_question</b> (RAG)<br/>Answers from the FAQ and price list,<br/>or asks a person to reply>]
+  build_schedule  [label=<<b>build_schedule</b><br/>Fills open slots from<br/>the waiting list>]
+  human_handoff   [label=<<b>human_handoff</b><br/>Adds the case to the team's queue,<br/>urgent first. The slot stays held>, fillcolor="#fee2e2", color="#b91c1c"]
+
+  start -> calling_agent
+  listen -> understand
+  build_schedule -> done
+  edge [style=dashed]
+  calling_agent -> listen [label=" menu asked"]
+  calling_agent -> detail_agent [label=" pressed 1 or 3"]
+  calling_agent -> decision_agent [label=" cancelled, or\n no answer twice"]
+  understand -> calling_agent [label=" key, silence\n or not home"]
+  understand -> detail_agent [label=" details"]
+  understand -> answer_question [label=" question"]
+  understand -> decision_agent [label=" danger or\n do not call"]
+  answer_question -> calling_agent [label=" back to menu"]
+  answer_question -> detail_agent [label=" back to details"]
+  detail_agent -> listen [label=" missing,\n vague or full"]
+  detail_agent -> decision_agent [label=" all known,\n or stuck"]
+  decision_agent -> listen [label=" slot just taken"]
+  decision_agent -> human_handoff [label=" unclear or urgent"]
+  decision_agent -> build_schedule [label=" last call of the day"]
+  decision_agent -> done [label=" settled"]
+  human_handoff -> build_schedule [label=" last call of the day"]
+  human_handoff -> done
+}
