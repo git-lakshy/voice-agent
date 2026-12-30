@@ -265,31 +265,9 @@ One row in `schedule` means the slot is taken, so PostgreSQL itself refuses a se
 - **Waiting list:** it is filled after the last call, so booked customers choose first. The longest wait goes first. Everyone on the list has already agreed to the times saved with their name.
 - **A held slot is not a confirmed visit.** Technicians should go only to visits marked `confirmed`.
 
-## Moving to real phone calls
-
-This part is a plan and is not built. Speech goes around the same graph, and the graph does not change:
-
-```mermaid
-flowchart LR
-    phone(["Customer's phone"]) <--> provider[Phone provider]
-    provider -->|audio| stt[Speech to text]
-    stt -->|text| graph1["send_event()<br/>LangGraph"]
-    provider -->|key presses| graph1
-    graph1 -->|text| tts[Text to speech]
-    tts -->|audio| provider
-```
-
-- **Text stays in the middle.** The safety rules, transcripts and saved JSON all need the words. A single speech-to-speech model would hide them.
-- **Most lines can be recorded once.** The agent speaks fixed texts from `app/messages.py`, so their audio can be cached. Speech is often the largest cost of a call.
-- **Stop talking on words, not noise.** The agent should pause only when speech to text returns real words, so a cough does not cut it off.
-- **Watch the slowest replies.** Measure the 95th percentile per step, because one long silence is what makes a caller hang up.
-- **A call ends once.** A hang-up and a timeout can arrive together. `app/calls.py` already locks each call and ignores events after it has ended.
-
-These points draw on [this article about production voice pipelines](https://dev.to/bhoomi_agrawal_d99bf7a78e/why-production-voice-ai-runs-a-cascaded-pipeline-and-how-we-cut-our-voice-costs-by-over-88-3i4p).
-
 ## Limits
 
-- No real phone calls or speech recognition. A phone provider would call the same two functions as the simulator, `start_call()` and `send_event()`.
+- Calls are text only, with no phone line or speech recognition.
 - The danger and opt-out rules lean towards caution. "Please don't call before 10" counts as an opt-out, and a person sorts it out.
 - The built-in search matches spelling, not meaning. Set `EMBEDDING_MODEL` to use a provider's embeddings.
 - The agent offers tomorrow only. Any other day goes to a person.
