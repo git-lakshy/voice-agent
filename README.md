@@ -6,6 +6,7 @@ Calls are simulated in text, which the assignment allows. All data is mock data.
 
 - Results for the 8 test cases: [with Gemini](results/test_cases_live.md) and [offline](results/test_cases_offline.md)
 - [Database queries with their output](results/database_queries.md)
+- [Demo video](docs/demo.mp4), 3 minutes with captions
 - [Flow diagram](docs/flow_diagram.md)
 - [Integration design, one page](docs/integration_design.pdf)
 - [10 training samples](data/training_samples.jsonl)
@@ -61,14 +62,14 @@ Dashed arrows are conditional routes. A larger picture is in [docs/flow_diagram.
 | 2. Detail | Gets the problem, a landmark and a time as JSON, and asks only for what is missing | `app/agents/detail.py` |
 | 3. Decision | Books, moves or cancels, fills open slots from the waiting list, hands unclear or urgent cases to a person, and saves a one-line reason each time | `app/agents/decision.py` |
 
-`app/graph.py` joins them as one LangGraph graph. One run is one phone call.
+`app/graph.py` joins the three agents into one LangGraph graph. One run is one phone call.
 
-**The main idea: the model reads language, and code makes decisions.** The model turns a sentence into JSON and words the answers to FAQ questions. It cannot book, cancel or clear a warning.
+The model only reads language. It turns a sentence into JSON and words the answers to FAQ questions. Code does everything else, so the model can't book, cancel or clear a warning.
 
-- **Danger and "do not call me"** are matched by fixed rules before any model call. The model can add a warning but never remove one.
-- **Time:** the model only quotes the customer's words. `app/slots.py` turns "2 se 4 baje" into a slot, and turns "after lunch, maybe" into a question.
-- **Questions:** the answer must come from `knowledge/`. Code checks that it names a passage it was given and that every number in it is in that passage. If not, the agent says it does not know and a person gets the question.
-- **Failures:** any error ends in one place, `app/calls.py`. Nothing is confirmed, the slot stays held, the customer hears an apology and a person gets the case.
+- Danger and "do not call me" are matched by fixed rules before the model is called. The model can add a warning but can't remove one.
+- For times, the model just copies the customer's words. `app/slots.py` turns "2 se 4 baje" into a slot, and answers "after lunch, maybe" by asking for an exact time.
+- FAQ answers have to come from `knowledge/`. The code checks that the answer names a passage it was given and that every number is in that passage. If not, the agent says it doesn't know and a person gets the question.
+- All errors end up in `app/calls.py`. Nothing is confirmed, the slot stays held, the customer hears an apology and a person gets the case.
 
 ### One reply, step by step
 
@@ -256,14 +257,14 @@ One row in `schedule` means the slot is taken, so PostgreSQL itself refuses a se
 
 ## Choices I made
 
-- **No answer:** the agent calls twice, then a person takes over. The slot stays held.
-- **"I will not be home" after pressing 1:** nothing is confirmed until the end of the call, so there is nothing to undo. The agent offers cancel or reschedule.
-- **A vague or full time:** the agent offers real open slots once. If the time is still unclear, a person takes over.
-- **Unknown question:** a person gets the question, and the call goes on, because the visit can still be confirmed.
-- **"Do not call me again":** this is saved at once and stops every later call. The visit goes to a person who is told not to phone.
-- **Cancel in words is checked once.** Key 2 is certain, but speech can be misheard, and a cancelled slot goes to someone else.
-- **Waiting list:** it is filled after the last call, so booked customers choose first. The longest wait goes first. Everyone on the list has already agreed to the times saved with their name.
-- **A held slot is not a confirmed visit.** Technicians should go only to visits marked `confirmed`.
+- If nobody answers, the agent calls twice and then a person takes over. The slot stays held.
+- Nothing is confirmed until the end of the call. If someone presses 1 and then says they won't be home, there is nothing to undo, and the agent offers cancel or reschedule.
+- For a vague or full time, the agent offers the open slots once. If the time is still unclear, a person takes over.
+- A question the agent can't answer goes to a person, but the call carries on, because the visit can still be confirmed.
+- "Do not call me again" is saved at once and stops every later call. The visit goes to a person who is told not to phone.
+- If a customer cancels in words, the agent checks once, because the slot goes to someone else. Pressing 2 needs no check.
+- The waiting list is filled after the last call, so booked customers choose first. Whoever has waited longest goes first, and only gets a time they already agreed to.
+- A held slot is not a confirmed visit. Technicians should only go to visits marked `confirmed`.
 
 ## Limits
 
